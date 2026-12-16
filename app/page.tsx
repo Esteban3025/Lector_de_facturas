@@ -1,0 +1,92 @@
+"use client";
+
+import { useState } from "react";
+import Spinner from "@/components/Spinner";
+import Result, { type Invoice } from "@/components/Result";
+
+const MAX_SIZE = 10 * 1024 * 1024;
+
+export default function Home() {
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [data, setData] = useState<Invoice | null>(null);
+
+  function selectFile(selected?: File) {
+    if (!selected) return;
+    if (!selected.type.startsWith("image/")) return setError("El archivo debe ser una imagen.");
+    if (selected.size > MAX_SIZE) return setError("La imagen no puede superar los 10 MB.");
+
+    if (preview) URL.revokeObjectURL(preview);
+    setFile(selected);
+    setPreview(URL.createObjectURL(selected));
+    setData(null);
+    setError("");
+  }
+
+  async function analyze() {
+    if (!file) return;
+    setLoading(true);
+    setError("");
+    setData(null);
+
+    try {
+      const body = new FormData();
+      body.append("image", file);
+      const res = await fetch("/api/ocr", { method: "POST", body });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
+      setData(json);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Ocurrió un error inesperado.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main>
+      <h1>Lector de facturas</h1>
+      <p className="muted">Subí la foto de una factura para extraer sus datos.</p>
+
+      <label
+        className={`dropzone ${dragging ? "dragging" : ""}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          selectFile(e.dataTransfer.files[0]);
+        }}
+      >
+        <input
+          type="file"
+          accept="image/*"
+          hidden
+          disabled={loading}
+          onChange={(e) => selectFile(e.target.files?.[0])}
+        />
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview} alt="Vista previa de la factura" />
+        ) : (
+          <span>Arrastrá una imagen acá o hacé clic para elegirla</span>
+        )}
+        {file && <small>{file.name} · clic para cambiar</small>}
+      </label>
+
+      <button onClick={analyze} disabled={!file || loading}>
+        {loading ? "Analizando..." : "Analizar factura"}
+      </button>
+
+      {loading && <Spinner text="Analizando la factura, puede tardar unos segundos..." />}
+      {error && <p className="error" role="alert">{error}</p>}
+      {data && <Result data={data} />}
+    </main>
+  );
+}
