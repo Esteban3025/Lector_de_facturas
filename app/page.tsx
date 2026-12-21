@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import ImageViewer from "@/components/ImageViewer";
 import Spinner from "@/components/Spinner";
+import CopyTsvButton from "@/components/CopyTsvButton";
 import Result, { type Invoice } from "@/components/Result";
 
 const MAX_SIZE = 10 * 1024 * 1024;
@@ -13,6 +15,8 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [data, setData] = useState<Invoice | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const closeViewer = useCallback(() => setViewerOpen(false), []);
 
   function selectFile(selected?: File) {
     if (!selected) return;
@@ -80,13 +84,29 @@ export default function Home() {
         {file && <small>{file.name} · clic para cambiar</small>}
       </label>
 
-      <button onClick={analyze} disabled={!file || loading}>
-        {loading ? "Analizando..." : "Analizar factura"}
-      </button>
+      <div className="actions">
+        <button
+          onClick={() => {
+            setViewerOpen(true);
+            analyze();
+          }}
+          disabled={!file || loading}
+        >
+          {loading ? "Analizando..." : "Analizar factura"}
+        </button>
+        <CopyTsvButton data={data} />
+      </div>
 
-      {loading && <Spinner text="Analizando la factura, puede tardar unos segundos..." />}
-      {error && <p className="error" role="alert">{error}</p>}
-      {data && <Result data={data} />}
+      {!viewerOpen && data && <button onClick={() => setViewerOpen(true)}>Abrir visor</button>}
+      {!viewerOpen && error && <p className="error" role="alert">{error}</p>}
+
+      {viewerOpen && preview && (
+        <ImageViewer src={preview} onClose={closeViewer} actions={<CopyTsvButton data={data} />}>
+          {loading && <Spinner text="Analizando la factura, puede tardar unos segundos..." />}
+          {error && <p className="error" role="alert">{error}</p>}
+          {data && <Result data={data} />}
+        </ImageViewer>
+      )}
     </main>
   );
 }

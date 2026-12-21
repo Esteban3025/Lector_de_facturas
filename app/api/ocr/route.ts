@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
 
     const response = await client.chat.completions.create({
-      model: "gpt-5.4-mini",
+      model: "gpt-6.2-sol",
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         {

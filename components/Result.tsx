@@ -3,7 +3,7 @@ export type Invoice = {
   mensaje_de_revision: string;
   observaciones: string[];
   factura: {
-    ruc: string;
+    ruc_cliente: string;
     fecha_factura: string;
     proveedor: string;
     nro_factura: string;
@@ -14,15 +14,15 @@ export type Invoice = {
     envase: string;
     marca: string;
     precio_unitario: number;
-    justificacion: string;
   }[];
   productos_no_incluidos: { item: string; motivo: string }[];
+  justificacion: { item: string; envase: string; cantidad: string; precio_unitario: string }[];
 };
 
 const estados = { ok: "Todo OK", revision: "Requiere revisión", error: "Error" };
 
 export default function Result({ data }: { data: Invoice }) {
-  const { estado, mensaje_de_revision, observaciones, factura, productos } = data;
+  const { estado, mensaje_de_revision, observaciones, factura, productos, justificacion } = data;
   const noIncluidos = data.productos_no_incluidos ?? [];
 
   console.log(productos);
@@ -37,7 +37,7 @@ export default function Result({ data }: { data: Invoice }) {
         <dt>Proveedor</dt>
         <dd>{factura?.proveedor || "-"}</dd>
         <dt>RUC</dt>
-        <dd>{factura?.ruc || "-"}</dd>
+        <dd>{factura?.ruc_cliente || "-"}</dd>
         <dt>N° de factura</dt>
         <dd>{factura?.nro_factura || "-"}</dd>
         <dt>Fecha</dt>
@@ -98,16 +98,18 @@ export default function Result({ data }: { data: Invoice }) {
         </>
       )}
 
-      {/* {justificacion?.length > 0 && (
+      {data.justificacion?.length > 0 && (
         <>
-          <h2>Justificacion</h2>
+          <h2>Justificación</h2>
           <ul>
-            {justificacion.map((o, i) => (
-              <li key={i}>{o}</li>
+            {data.justificacion.map((j, i) => (
+              <li key={i}>
+                <strong>{j.item}</strong>: Envase: {j.envase}, Cantidad: {j.cantidad}, Precio unitario: {j.precio_unitario}
+              </li>
             ))}
           </ul>
         </>
-      )} */}
+      )}
     </section>
   );
 }
