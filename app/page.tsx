@@ -17,11 +17,14 @@ export default function Home() {
   const [data, setData] = useState<Invoice | null>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
   const closeViewer = useCallback(() => setViewerOpen(false), []);
+  const isPdf = file?.type === "application/pdf";
 
   function selectFile(selected?: File) {
     if (!selected) return;
-    if (!selected.type.startsWith("image/")) return setError("El archivo debe ser una imagen.");
-    if (selected.size > MAX_SIZE) return setError("La imagen no puede superar los 10 MB.");
+    if (!selected.type.startsWith("image/") && selected.type !== "application/pdf") {
+      return setError("El archivo debe ser una imagen o un PDF.");
+    }
+    if (selected.size > MAX_SIZE) return setError("El archivo no puede superar los 10 MB.");
 
     if (preview) URL.revokeObjectURL(preview);
     setFile(selected);
@@ -38,7 +41,7 @@ export default function Home() {
 
     try {
       const body = new FormData();
-      body.append("image", file);
+      body.append("file", file);
       const res = await fetch("/api/ocr", { method: "POST", body });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
@@ -53,7 +56,7 @@ export default function Home() {
   return (
     <main>
       <h1>Lector de facturas</h1>
-      <p className="muted">Subí la foto de una factura para extraer sus datos.</p>
+      <p className="muted">Subí la foto o el PDF de una factura para extraer sus datos.</p>
 
       <label
         className={`dropzone ${dragging ? "dragging" : ""}`}
@@ -70,16 +73,18 @@ export default function Home() {
       >
         <input
           type="file"
-          accept="image/*"
+          accept="image/*,application/pdf"
           hidden
           disabled={loading}
           onChange={(e) => selectFile(e.target.files?.[0])}
         />
-        {preview ? (
+        {preview && isPdf ? (
+          <span>📄 PDF seleccionado</span>
+        ) : preview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt="Vista previa de la factura" />
         ) : (
-          <span>Arrastrá una imagen acá o hacé clic para elegirla</span>
+          <span>Arrastrá una imagen o un PDF acá o hacé clic para elegirlo</span>
         )}
         {file && <small>{file.name} · clic para cambiar</small>}
       </label>
@@ -101,7 +106,7 @@ export default function Home() {
       {!viewerOpen && error && <p className="error" role="alert">{error}</p>}
 
       {viewerOpen && preview && (
-        <ImageViewer src={preview} onClose={closeViewer} actions={<CopyTsvButton data={data} />}>
+        <ImageViewer src={preview} isPdf={isPdf} onClose={closeViewer} actions={<CopyTsvButton data={data} />}>
           {loading && <Spinner text="Analizando la factura, puede tardar unos segundos..." />}
           {error && <p className="error" role="alert">{error}</p>}
           {data && <Result data={data} />}

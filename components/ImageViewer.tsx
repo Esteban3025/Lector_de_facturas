@@ -7,11 +7,13 @@ const MAX_ZOOM = 8;
 
 export default function ImageViewer({
   src,
+  isPdf = false,
   onClose,
   actions,
   children,
 }: {
   src: string;
+  isPdf?: boolean;
   onClose: () => void;
   actions?: ReactNode;
   children: ReactNode;
@@ -64,6 +66,10 @@ export default function ImageViewer({
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label="Visor de factura">
       <div className="viewer-image">
+        {isPdf ? (
+          <iframe className="viewer-pdf" src={src} title="Factura PDF" />
+        ) : (
+          <>
         <div className="viewer-toolbar">
           <button type="button" onClick={() => setZoom((z) => clamp(z * 1.25))} title="Acercar">+</button>
           <button type="button" onClick={() => setZoom((z) => clamp(z / 1.25))} title="Alejar">−</button>
@@ -97,6 +103,8 @@ export default function ImageViewer({
           />
         </div>
         <small className="viewer-hint">Rueda: zoom · Arrastrar: mover · Ctrl + R: rotar · Doble clic: restablecer · Esc: cerrar</small>
+          </>
+        )}
       </div>
 
       <aside className="viewer-data">
