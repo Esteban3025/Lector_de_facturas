@@ -19,11 +19,15 @@ export default function CopyTsvButton({ data }: { data: Invoice | null }) {
     setStatus("loading");
     try {
       const { factura, productos = [] } = data;
-      const res = await fetch(`/api/cliente?ruc=${encodeURIComponent(factura?.ruc_cliente ?? "")}`);
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error);
-
-      const id: string | null = json.id;
+      // Sin RUC o si falla la consulta se copia igual, con el ID vacío.
+      let id: string | null = null;
+      const ruc = (factura?.ruc_cliente ?? "").trim();
+      if (ruc) {
+        try {
+          const res = await fetch(`/api/cliente?ruc=${encodeURIComponent(ruc)}`);
+          if (res.ok) id = (await res.json()).id ?? null;
+        } catch {}
+      }
       const fecha = today();
       const tsv = productos
         .map((p) =>
@@ -36,8 +40,8 @@ export default function CopyTsvButton({ data }: { data: Invoice | null }) {
             factura?.nro_factura,
             p.item,
             p.unidades,
-            p.envase.toLocaleUpperCase(),
-            p.marca.toLocaleUpperCase(),
+            (p.envase ?? "").toLocaleUpperCase(),
+            (p.marca ?? "").toLocaleUpperCase(),
             p.precio_unitario,
           ]
             .map(clean)
@@ -57,7 +61,7 @@ export default function CopyTsvButton({ data }: { data: Invoice | null }) {
     idle: "Copiar datos a TSV",
     loading: "Copiando...",
     copied: "¡Copiado!",
-    missing: "Copiado (RUC sin ID)",
+    missing: "Copiado (sin ID de cliente)",
     error: "No se pudo copiar",
   };
 

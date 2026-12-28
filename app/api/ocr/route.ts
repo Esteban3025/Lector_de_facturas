@@ -3,6 +3,14 @@ import { SYSTEM_PROMPT } from "@/lib/prompt.mjs";
 
 const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
+// Acepta el formato { facturas: [...] } y también el de una sola factura.
+function normalizeInvoices(parsed: unknown): unknown[] {
+  if (!parsed || typeof parsed !== "object") return [];
+  const obj = parsed as { facturas?: unknown; factura?: unknown };
+  if (Array.isArray(obj.facturas)) return obj.facturas.filter((f) => f && typeof f === "object");
+  return obj.factura ? [obj] : [];
+}
+
 export async function POST(request: Request) {
   const formData = await request.formData();
   const file = formData.get("file");
@@ -23,7 +31,7 @@ export async function POST(request: Request) {
         {
           role: "user",
           content: [
-            { type: "text", text: "Analiza esta factura." },
+            { type: "text", text: "Analiza este archivo y extrae todas las facturas que contenga." },
             isPdf
               ? { type: "file" as const, file: { filename: file.name || "factura.pdf", file_data: dataUrl } }
               : { type: "image_url" as const, image_url: { url: dataUrl } },
@@ -34,7 +42,7 @@ export async function POST(request: Request) {
     });
 
     const content = response.choices[0].message.content ?? "{}";
-    return Response.json(JSON.parse(content));
+    return Response.json({ facturas: normalizeInvoices(JSON.parse(content)) });
   } catch (error) {
     console.error(error);
     return Response.json(
