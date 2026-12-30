@@ -128,6 +128,18 @@ export default function Home() {
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
   }
 
+  function downloadCurrent() {
+    if (!selected) return;
+    const nro = (invoice?.factura?.nro_factura ?? "").trim().replace(/[\\/:*?"<>|\x00-\x1f]+/g, "-");
+    const ext = selected.file.name.match(/\.[^./\\]+$/)?.[0] ?? (selected.isPdf ? ".pdf" : "");
+    const a = document.createElement("a");
+    a.href = selected.preview;
+    a.download = nro ? `${nro}${ext}` : selected.file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
   function open(id: number, index = 0) {
     setSelectedId(id);
     setInvoiceIndex(index);
@@ -236,7 +248,12 @@ export default function Home() {
           src={selected.preview}
           isPdf={selected.isPdf}
           onClose={closeViewer}
-          actions={<CopyTsvButton data={invoice} />}
+          actions={
+            <>
+              <CopyTsvButton data={invoice} />
+              <button type="button" onClick={downloadCurrent}>Descargar imagen</button>
+            </>
+          }
         >
           {items.length > 1 && (
             <nav className="invoice-tabs" aria-label="Archivos">
